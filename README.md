@@ -14,7 +14,7 @@ A turn-based RPG built as a complete production software lifecycle exercise. The
 | Cloud | Google Kubernetes Engine | ✅ |
 | CI/CD | GitHub Actions, GHCR | ✅ |
 | Infrastructure as Code | Terraform | ✅ |
-| Observability | Prometheus, Grafana, Micrometer | planned |
+| Observability | Prometheus, Grafana, Micrometer | ✅ |
 | Game Analytics | win rates, difficulty curves, XP progression | planned |
 | Load Simulation | traffic generation, autoscaling | planned |
 
@@ -45,7 +45,7 @@ cd BattleForge
 
 ```dotenv
 DB_USER=postgres
-DB_PASSWORD=123123123
+DB_PASSWORD=changeme
 DB_NAME=battleforge
 JPA_DDL_AUTO=create-drop
 JPA_SHOW_SQL=true
@@ -62,6 +62,8 @@ docker-compose up
 ### Access the application
 
 **Frontend:** http://localhost:80
+**Prometheus:** http://localhost:9090
+**Grafana:** http://localhost:3000 (admin / admin)
 
 No signup is required. Enter a name on the first screen and the run begins.
 
@@ -113,3 +115,13 @@ build → push to GHCR → deploy to GKE
 ```
 
 Images are tagged with the commit SHA, so every deploy is traceable to a specific commit. The deploy job authenticates to GCP with a service account, injects secrets into the manifests and applies them to the cluster.
+
+### Observability
+
+The backend exposes metrics through **Spring Boot Actuator** and **Micrometer**, scraped by **Prometheus** and visualised in **Grafana**.
+
+Operational metrics (JVM, GC, thread pools, HTTP latency) are auto-instrumented. Domain metrics are written into the service layer — runs and battles by outcome, active runs and battles read from the database, turn processing time and turns per battle.
+
+The Prometheus datasource and the dashboards are **provisioned from files**, so the monitoring stack comes up configured from a clean `docker-compose up`.
+
+![Game Metrics Dashboard](./screenshots/grafana-game-metrics.png)
