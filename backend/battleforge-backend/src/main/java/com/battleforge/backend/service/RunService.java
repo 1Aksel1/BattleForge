@@ -18,6 +18,7 @@ import com.battleforge.backend.repository.RunRepository;
 import com.battleforge.backend.shared.OwnershipValidator;
 import com.battleforge.backend.shared.enums.BattleStatus;
 import com.battleforge.backend.shared.enums.RunStatus;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -35,6 +36,7 @@ public class RunService {
     private final BattleStateRepository battleStateRepository;
     private final RunMapper runMapper;
     private final OwnershipValidator ownershipValidator;
+    private final MeterRegistry meterRegistry;
 
     public RunConfigurationResponse createRun(User user) {
 
@@ -70,6 +72,8 @@ public class RunService {
                 .currentMonsterIndex(0)
                 .status(RunStatus.ACTIVE)
                 .build());
+
+        meterRegistry.counter("battleforge_runs_started").increment();
 
         return RunConfigurationResponse.builder()
                 .runId(run.getId())
@@ -115,6 +119,8 @@ public class RunService {
 
         run.setStatus(RunStatus.ABANDONED);
         runRepository.save(run);
+
+        meterRegistry.counter("battleforge_runs_completed", "outcome","abandoned").increment();
     }
 
     public void completeRun(Long runId, User user) {
@@ -138,6 +144,8 @@ public class RunService {
 
         run.setStatus(RunStatus.COMPLETED);
         runRepository.save(run);
+
+        meterRegistry.counter("battleforge_runs_completed", "outcome","completed").increment();
     }
 
 }

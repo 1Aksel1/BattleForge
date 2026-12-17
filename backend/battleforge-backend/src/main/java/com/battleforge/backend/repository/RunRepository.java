@@ -13,4 +13,6 @@ public interface RunRepository extends JpaRepository<Run, Long> {
 
     Optional<Run> findByHeroUserAndStatus(User user, RunStatus status);
 
+    long countByStatus(RunStatus status);
+
 }

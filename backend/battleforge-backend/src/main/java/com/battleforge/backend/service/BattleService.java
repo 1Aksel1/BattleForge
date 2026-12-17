@@ -27,8 +27,10 @@ import com.battleforge.backend.shared.enums.BattleWinner;
 import com.battleforge.backend.shared.enums.EffectTarget;
 import com.battleforge.backend.shared.enums.EffectType;
 import com.battleforge.backend.shared.enums.StatType;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import io.micrometer.core.annotation.Timed;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -50,6 +52,7 @@ public class BattleService {
     private final BattleMapper battleMapper;
     private final RunMapper runMapper;
     private final OwnershipValidator ownershipValidator;
+    private final MeterRegistry meterRegistry;
 
     private final Random random = new Random();
 
@@ -72,6 +75,11 @@ public class BattleService {
 
         battleState.setStatus(BattleStatus.ABANDONED);
         battleStateRepository.save(battleState);
+
+        meterRegistry.counter("battleforge_battles",
+                "outcome", "abandoned",
+                "monster", battleState.getMonster().getName()).increment();
+
     }
 
     public BattleStateDto startBattle(StartBattleRequest request, User user) {
@@ -159,6 +167,8 @@ public class BattleService {
 
     }
 
+
+    @Timed(value = "battleforge_turn_duration", description = "Time to process one turn")
     public BattleTurnResponse playTurn(PlayTurnRequest request, User user) {
 
         BattleState battleState = battleStateRepository.findById(request.getBattleStateId())
@@ -169,6 +179,8 @@ public class BattleService {
         if (battleState.getStatus() != BattleStatus.ACTIVE) {
             throw new InvalidBattleStateException("Battle is not active.");
         }
+
+        battleState.setTurnCount(battleState.getTurnCount() + 1);
 
         HeroBattleState hero = battleState.getHero();
         MonsterBattleState monster = battleState.getMonster();
@@ -191,6 +203,14 @@ public class BattleService {
             battleState.setStatus(BattleStatus.COMPLETED);
             battleState.setWinner(BattleWinner.HERO);
             BattleState saved = battleStateRepository.save(battleState);
+
+            meterRegistry.counter("battleforge_battles",
+                    "outcome", "win",
+                    "monster", monster.getName()).increment();
+
+            meterRegistry.summary("battleforge_battle_turns",
+                    "monster", monster.getName())
+                    .record(battleState.getTurnCount());
 
             return BattleTurnResponse.builder()
                     .battleStateId(saved.getId())
@@ -221,6 +241,14 @@ public class BattleService {
             battleState.setStatus(BattleStatus.COMPLETED);
             battleState.setWinner(BattleWinner.MONSTER);
             BattleState saved = battleStateRepository.save(battleState);
+
+            meterRegistry.counter("battleforge_battles",
+                    "outcome", "loss",
+                    "monster", monster.getName()).increment();
+
+            meterRegistry.summary("battleforge_battle_turns",
+                            "monster", monster.getName())
+                    .record(battleState.getTurnCount());
 
             return BattleTurnResponse.builder()
                     .battleStateId(saved.getId())

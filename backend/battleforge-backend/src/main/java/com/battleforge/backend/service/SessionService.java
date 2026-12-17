@@ -10,7 +10,8 @@ import com.battleforge.backend.repository.RunRepository;
 import com.battleforge.backend.repository.UserRepository;
 import com.battleforge.backend.shared.enums.BattleStatus;
 import com.battleforge.backend.shared.enums.RunStatus;
-import lombok.RequiredArgsConstructor;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -18,12 +19,21 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class SessionService {
 
     private final UserRepository userRepository;
     private final RunRepository runRepository;
     private final BattleStateRepository battleStateRepository;
+    private final Counter sessionCounter;
+
+    public SessionService(UserRepository userRepository, RunRepository runRepository, BattleStateRepository battleStateRepository, MeterRegistry meterRegistry) {
+        this.userRepository = userRepository;
+        this.runRepository = runRepository;
+        this.battleStateRepository = battleStateRepository;
+        this.sessionCounter = Counter.builder("battleforge_sessions_created")
+                .description("New player sessions created")
+                .register(meterRegistry);
+    }
 
     public String createSession(String username) {
 
@@ -36,6 +46,8 @@ public class SessionService {
                 .username(username)
                 .createdAt(LocalDateTime.now())
                 .build());
+
+        sessionCounter.increment();
 
         return user.getId();
 

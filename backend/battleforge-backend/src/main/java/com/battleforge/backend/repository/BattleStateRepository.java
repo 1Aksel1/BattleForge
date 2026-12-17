@@ -13,4 +13,6 @@ public interface BattleStateRepository extends JpaRepository<BattleState, Long> 
 
     Optional<BattleState> findByRunAndStatus(Run run, BattleStatus status);
 
+    long countByStatus(BattleStatus status);
+
 }
