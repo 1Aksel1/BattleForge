@@ -16,6 +16,8 @@ resource "google_container_cluster" "battleforge" {
     name = "battleforge-cluster"
     location = "europe-west3-a"
 
+    deletion_protection = false
+
     remove_default_node_pool = true
     initial_node_count = 1 
 }
